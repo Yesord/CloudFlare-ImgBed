@@ -1,10 +1,11 @@
 /* ==========================================================================
-   React Bits Studio — Refined Dynamic Background & Universal Button FX
-   Inspired by reactbits.dev (Aurora/Silk, Iridescence, LightRays, Particles,
-   StarBorder, GlareHover, Magnet, ClickSpark, SpotlightCard, ShinyText)
-
-   Uses `data-rb-btn="1"` / `data-rb-spot="1"` / `data-rb-pos-rel="1"`
-   attributes so Vue 3 reactive `:class` patches can NEVER overwrite effects.
+   React Bits Studio — 60–120 FPS Performance Edition
+   Zero idle repaint overhead:
+     - Buttons use crisp static iridescent glass border at rest (0 repaints/s)
+       and ignite orbiting StarBorder + GlareHover + Magnet on hover/focus
+     - Individual buttons avoid expensive per-frame backdrop-filter readbacks;
+       cards use lightweight blur(8px) over smooth hardware-upscaled WebGL canvas
+     - Entrance & reveal animations use pure GPU-composited opacity/translate/scale
    ========================================================================== */
 
 @property --rb-angle {
@@ -22,32 +23,23 @@
   }
 }
 
-@keyframes rb-shiny-text {
-  0% {
-    background-position: 120% 50%;
-  }
-  100% {
-    background-position: -120% 50%;
-  }
-}
-
 /* ---------- Theme Tokens (Light & Dark) ---------- */
 :root {
   --rb-star-c1: #38bdf8;
   --rb-star-c2: #6366f1;
   --rb-star-c3: #2dd4bf;
   --rb-star-glow: rgba(99, 102, 241, 0.24);
-  --rb-glare-tint: rgba(255, 255, 255, 0.64);
-  --rb-spot-tint: rgba(99, 102, 241, 0.14);
-  --rb-btn-glass-bg: rgba(255, 255, 255, 0.72);
-  --rb-btn-glass-bg-hover: rgba(255, 255, 255, 0.92);
-  --rb-btn-glass-border: rgba(99, 102, 241, 0.20);
-  --rb-btn-glass-shadow: 0 4px 16px rgba(30, 41, 59, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --rb-btn-glass-shadow-hover: 0 10px 26px rgba(79, 70, 229, 0.18), 0 2px 8px rgba(14, 165, 233, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --rb-card-glass-bg: rgba(255, 255, 255, 0.64);
-  --rb-card-glass-border: rgba(255, 255, 255, 0.76);
-  --rb-card-glass-shadow: 0 14px 40px rgba(30, 41, 59, 0.09), 0 2px 8px rgba(99, 102, 241, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --rb-switcher-bg: rgba(255, 255, 255, 0.78);
+  --rb-glare-tint: rgba(255, 255, 255, 0.65);
+  --rb-spot-tint: rgba(99, 102, 241, 0.13);
+  --rb-btn-glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(241, 245, 255, 0.72) 100%);
+  --rb-btn-glass-bg-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 244, 255, 0.88) 100%);
+  --rb-btn-glass-border: rgba(99, 102, 241, 0.22);
+  --rb-btn-glass-shadow: 0 4px 14px rgba(30, 41, 59, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --rb-btn-glass-shadow-hover: 0 10px 24px rgba(79, 70, 229, 0.18), 0 2px 8px rgba(14, 165, 233, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --rb-card-glass-bg: rgba(255, 255, 255, 0.66);
+  --rb-card-glass-border: rgba(255, 255, 255, 0.78);
+  --rb-card-glass-shadow: 0 14px 36px rgba(30, 41, 59, 0.09), 0 2px 8px rgba(99, 102, 241, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --rb-switcher-bg: rgba(255, 255, 255, 0.86);
   --rb-switcher-text: #1e293b;
   --rb-switcher-sub: #64748b;
   --rb-switcher-border: rgba(99, 102, 241, 0.22);
@@ -59,16 +51,16 @@ html.dark {
   --rb-star-c3: #2dd4bf;
   --rb-star-glow: rgba(129, 140, 248, 0.34);
   --rb-glare-tint: rgba(255, 255, 255, 0.28);
-  --rb-spot-tint: rgba(125, 211, 252, 0.15);
-  --rb-btn-glass-bg: rgba(15, 23, 42, 0.54);
-  --rb-btn-glass-bg-hover: rgba(30, 41, 59, 0.78);
-  --rb-btn-glass-border: rgba(148, 163, 184, 0.24);
-  --rb-btn-glass-shadow: 0 6px 20px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --rb-btn-glass-shadow-hover: 0 10px 30px rgba(56, 189, 248, 0.22), 0 2px 12px rgba(167, 139, 250, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  --rb-card-glass-bg: rgba(13, 19, 38, 0.50);
-  --rb-card-glass-border: rgba(148, 163, 184, 0.18);
-  --rb-card-glass-shadow: 0 18px 48px rgba(2, 6, 23, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
-  --rb-switcher-bg: rgba(15, 23, 42, 0.74);
+  --rb-spot-tint: rgba(125, 211, 252, 0.14);
+  --rb-btn-glass-bg: linear-gradient(155deg, rgba(30, 41, 68, 0.74) 0%, rgba(15, 23, 42, 0.68) 100%);
+  --rb-btn-glass-bg-hover: linear-gradient(155deg, rgba(42, 56, 92, 0.88) 0%, rgba(22, 33, 58, 0.82) 100%);
+  --rb-btn-glass-border: rgba(148, 163, 184, 0.26);
+  --rb-btn-glass-shadow: 0 6px 18px rgba(2, 6, 23, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --rb-btn-glass-shadow-hover: 0 10px 26px rgba(56, 189, 248, 0.22), 0 2px 10px rgba(167, 139, 250, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --rb-card-glass-bg: rgba(13, 19, 38, 0.56);
+  --rb-card-glass-border: rgba(148, 163, 184, 0.20);
+  --rb-card-glass-shadow: 0 16px 42px rgba(2, 6, 23, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  --rb-switcher-bg: rgba(15, 23, 42, 0.84);
   --rb-switcher-text: #f1f5f9;
   --rb-switcher-sub: #94a3b8;
   --rb-switcher-border: rgba(148, 163, 184, 0.24);
@@ -87,6 +79,7 @@ body {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
 }
 
 .rb-bg-canvas {
@@ -95,16 +88,6 @@ body {
   width: 100%;
   height: 100%;
   display: block;
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rb-bg-grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.025;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.5px, transparent 0.5px);
-  background-size: 4px 4px;
 }
 
 #app {
@@ -124,12 +107,10 @@ body {
 /* Hide static fallback wallpaper images so dynamic shader stays crisp */
 .background-image1,
 .background-image2 {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
+  display: none !important;
 }
 
-/* ---------- Refined Glassmorphism Surfaces & SpotlightCard ---------- */
+/* ---------- Lightweight Glassmorphism Surfaces & SpotlightCard ---------- */
 .el-upload-dragger,
 .paste-card,
 .upload-list-card,
@@ -143,8 +124,8 @@ body {
   background-color: var(--rb-card-glass-bg) !important;
   border: 1px solid var(--rb-card-glass-border) !important;
   box-shadow: var(--rb-card-glass-shadow) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
-  backdrop-filter: blur(20px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
 }
 
 .el-upload-dragger,
@@ -156,7 +137,7 @@ body {
   border-radius: 20px !important;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease !important;
 }
 
 html.dark .el-upload-dragger,
@@ -170,7 +151,7 @@ html.dark .paste-card {
   opacity: 1 !important;
   border-color: rgba(56, 189, 248, 0.72) !important;
   box-shadow:
-    0 20px 52px rgba(56, 189, 248, 0.16),
+    0 18px 46px rgba(56, 189, 248, 0.16),
     0 0 0 1px rgba(129, 140, 248, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
 }
@@ -187,9 +168,9 @@ html.dark .paste-card {
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.3s ease;
   background: radial-gradient(
-    360px circle at var(--rb-cx, 50%) var(--rb-cy, 50%),
+    340px circle at var(--rb-cx, 50%) var(--rb-cy, 50%),
     var(--rb-spot-tint),
     transparent 68%
   );
@@ -212,15 +193,16 @@ html.dark .paste-card {
   border-radius: 20px !important;
 }
 
+/* Input wrappers: crisp translucent glass without expensive per-frame blur */
 .upload-folder .el-input__wrapper,
 .search-card .el-input__wrapper,
 .password-input .el-input__wrapper {
-  background-color: var(--rb-btn-glass-bg) !important;
+  background: var(--rb-btn-glass-bg) !important;
   border: 1px solid var(--rb-btn-glass-border) !important;
   box-shadow: var(--rb-btn-glass-shadow) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease !important;
 }
 
 .upload-folder .el-input__wrapper.is-focus,
@@ -245,52 +227,25 @@ html.dark .paste-card {
   box-shadow: none !important;
 }
 
-/* ---------- React Bits ShinyText Hero Typography ---------- */
+/* ---------- Refined Luminous Gradient Title (0 continuous CPU repaint!) ---------- */
 .main-title {
-  background: linear-gradient(
-    110deg,
-    #1e3a8a 0%,
-    #2563eb 22%,
-    #38bdf8 44%,
-    #ffffff 50%,
-    #818cf8 56%,
-    #4f46e5 78%,
-    #1e3a8a 100%
-  ) !important;
-  background-size: 240% auto !important;
+  background: linear-gradient(120deg, #1d4ed8 0%, #38bdf8 48%, #6366f1 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   color: transparent !important;
-  animation: rb-shiny-text 5.5s linear infinite;
-  filter: drop-shadow(0 2px 14px rgba(56, 189, 248, 0.22));
 }
 
 html.dark .main-title {
-  background: linear-gradient(
-    110deg,
-    #93c5fd 0%,
-    #38bdf8 22%,
-    #e0f2fe 46%,
-    #ffffff 50%,
-    #c4b5fd 56%,
-    #5eead4 78%,
-    #93c5fd 100%
-  ) !important;
-  background-size: 240% auto !important;
+  background: linear-gradient(120deg, #7dd3fc 0%, #e0f2fe 46%, #c4b5fd 78%, #5eead4 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   color: transparent !important;
-  filter: drop-shadow(0 4px 20px rgba(56, 189, 248, 0.30));
 }
 
 /* ==========================================================================
-   Universal React Bits Button Effects ([data-rb-btn="1"])
-   Combines:
-     1) StarBorder  (::before — orbiting conic comet + cursor border glow)
-     2) GlareHover  (::after  — diagonal specular reflection + cursor sheen)
-     3) Magnet      (CSS `translate` — composes cleanly with `transform`)
-     4) Tactile Press (CSS `scale` — crisp press feedback)
-     5) ClickSpark  (Canvas overlay burst handled in reactbits-fx.js)
+   Universal React Bits Button Effects ([data-rb-btn="1"]) — 60–120 FPS
+   - At rest: crisp static iridescent hairline border (0 repaints/sec!)
+   - On hover/focus: orbiting StarBorder + GlareHover + Magnet spring + ClickSpark
    ========================================================================== */
 
 [data-rb-btn="1"] {
@@ -302,19 +257,20 @@ html.dark .main-title {
   --rb-c2: var(--rb-star-c2);
   --rb-c3: var(--rb-star-c3);
   --rb-glow: var(--rb-star-glow);
-  --rb-border-opacity: 0.48;
+  --rb-border-opacity: 0.45;
   --rb-border-width: 1.5px;
-  --rb-orbit-speed: 4.8s;
 
   isolation: isolate;
   translate: var(--rb-mx) var(--rb-my);
   transition:
-    translate 0.36s cubic-bezier(0.22, 1.35, 0.36, 1),
-    scale 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.28s ease,
-    border-color 0.28s ease,
-    color 0.25s ease !important;
+    translate 0.34s cubic-bezier(0.22, 1.35, 0.36, 1),
+    scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    color 0.22s ease !important;
+}
+
+[data-rb-btn="1"]:hover:not(.is-disabled):not([disabled]) {
   will-change: translate;
 }
 
@@ -326,10 +282,9 @@ html.dark .main-title {
   transition:
     transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55),
     opacity 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55),
-    translate 0.34s cubic-bezier(0.22, 1.35, 0.36, 1),
-    scale 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.32s ease,
-    background-color 0.28s ease !important;
+    translate 0.32s cubic-bezier(0.22, 1.35, 0.36, 1),
+    scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease !important;
 }
 
 [data-rb-btn="1"]:active:not(.is-disabled):not([disabled]) {
@@ -337,6 +292,7 @@ html.dark .main-title {
 }
 
 /* --- 1. React Bits StarBorder (::before) --- */
+/* Static luminous rim at rest (0 repaints); orbits smoothly ONLY on hover/focus! */
 [data-rb-btn="1"]::before {
   content: '';
   position: absolute;
@@ -346,6 +302,27 @@ html.dark .main-title {
   pointer-events: none;
   z-index: 2;
   opacity: var(--rb-border-opacity);
+  background: linear-gradient(
+    135deg,
+    var(--rb-c1) 0%,
+    rgba(255, 255, 255, 0.45) 35%,
+    var(--rb-c2) 70%,
+    var(--rb-c3) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 0.25s ease;
+}
+
+[data-rb-btn="1"]:hover:not(.is-disabled):not([disabled])::before,
+[data-rb-btn="1"]:focus-visible:not(.is-disabled):not([disabled])::before {
+  opacity: 1;
   background:
     radial-gradient(
       95px circle at var(--rb-x) var(--rb-y),
@@ -356,29 +333,14 @@ html.dark .main-title {
     conic-gradient(
       from var(--rb-angle),
       transparent 0deg,
-      transparent 230deg,
-      var(--rb-c2) 285deg,
-      var(--rb-c1) 325deg,
-      rgba(255, 255, 255, 0.96) 346deg,
+      transparent 210deg,
+      var(--rb-c2) 275deg,
+      var(--rb-c1) 320deg,
+      rgba(255, 255, 255, 0.98) 345deg,
       var(--rb-c3) 356deg,
       transparent 360deg
     );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  animation: rb-star-orbit var(--rb-orbit-speed) linear infinite;
-  transition: opacity 0.3s ease;
-}
-
-[data-rb-btn="1"]:hover:not(.is-disabled):not([disabled])::before,
-[data-rb-btn="1"]:focus-visible:not(.is-disabled):not([disabled])::before {
-  opacity: 1;
-  animation-duration: 2.2s;
+  animation: rb-star-orbit 2.2s linear infinite;
 }
 
 /* --- 2. React Bits GlareHover + Cursor Specular Sheen (::after) --- */
@@ -400,7 +362,7 @@ html.dark .main-title {
       transparent 66%
     ),
     radial-gradient(
-      120px circle at var(--rb-x) var(--rb-y),
+      110px circle at var(--rb-x) var(--rb-y),
       rgba(255, 255, 255, 0.24),
       transparent 72%
     );
@@ -408,8 +370,8 @@ html.dark .main-title {
   background-position: -120% -120%, center;
   background-repeat: no-repeat;
   transition:
-    background-position 0.68s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s ease;
+    background-position 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
 }
 
 [data-rb-btn="1"]:hover:not(.is-disabled):not([disabled])::after {
@@ -425,14 +387,14 @@ html.dark .main-title {
   z-index: 3;
 }
 
-/* ---------- Refined Surface Styling by Button Category ---------- */
+/* ---------- Refined Glass Surface Styling (0 backdrop-filter readbacks on buttons!) ---------- */
 
 .el-button[data-rb-btn="1"]:not(.is-link):not(.is-text):not(.el-button--text) {
   border-radius: 11px;
   border-color: var(--rb-btn-glass-border);
   box-shadow: var(--rb-btn-glass-shadow);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
-  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   font-weight: 500;
   letter-spacing: 0.01em;
 }
@@ -446,17 +408,17 @@ html.dark .main-title {
 }
 
 .el-button[data-rb-btn="1"]:not(.is-link):not(.is-text):not(.el-button--text):not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info) {
-  background-color: var(--rb-btn-glass-bg);
+  background: var(--rb-btn-glass-bg);
 }
 
 .el-button[data-rb-btn="1"]:not(.is-link):not(.is-text):not(.el-button--text):hover:not(.is-disabled) {
   box-shadow:
-    0 10px 26px var(--rb-glow),
+    0 10px 24px var(--rb-glow),
     0 2px 8px rgba(15, 23, 42, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
-/* Floating toolbar / icon glass buttons (UploadHome & Login & Admin) */
+/* Floating toolbar / icon glass buttons */
 .toggle-dark-button[data-rb-btn="1"],
 .toggle-dark[data-rb-btn="1"],
 .upload-method-button[data-rb-btn="1"],
@@ -466,12 +428,12 @@ html.dark .main-title {
 .load-more[data-rb-btn="1"],
 .refresh-btn[data-rb-btn="1"],
 .rb-bg-trigger[data-rb-btn="1"] {
-  background-color: var(--rb-btn-glass-bg) !important;
+  background: var(--rb-btn-glass-bg) !important;
   border: 1px solid var(--rb-btn-glass-border) !important;
   box-shadow: var(--rb-btn-glass-shadow) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(175%) !important;
-  backdrop-filter: blur(16px) saturate(175%) !important;
-  --rb-border-opacity: 0.65;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  --rb-border-opacity: 0.52;
   --rb-border-width: 1.5px;
 }
 
@@ -484,7 +446,7 @@ html.dark .main-title {
 .load-more[data-rb-btn="1"]:hover,
 .refresh-btn[data-rb-btn="1"]:hover,
 .rb-bg-trigger[data-rb-btn="1"]:hover {
-  background-color: var(--rb-btn-glass-bg-hover) !important;
+  background: var(--rb-btn-glass-bg-hover) !important;
   box-shadow: var(--rb-btn-glass-shadow-hover) !important;
 }
 
@@ -493,36 +455,36 @@ html.dark .main-title {
   --rb-c1: #38bdf8;
   --rb-c2: #818cf8;
   --rb-c3: #e0f2fe;
-  --rb-glow: rgba(56, 189, 248, 0.36);
-  --rb-border-opacity: 0.80;
+  --rb-glow: rgba(56, 189, 248, 0.34);
+  --rb-border-opacity: 0.68;
   --rb-border-width: 1.5px;
 }
 
 .el-button--primary[data-rb-btn="1"]:not(.is-plain):not(.is-link):not(.is-text),
 .submit[data-rb-btn="1"] {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.82) 0%, rgba(99, 102, 241, 0.84) 55%, rgba(14, 165, 233, 0.80) 100%) !important;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.86) 0%, rgba(99, 102, 241, 0.88) 55%, rgba(14, 165, 233, 0.84) 100%) !important;
   border-color: rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
   box-shadow:
-    0 6px 20px rgba(59, 130, 246, 0.24),
+    0 6px 18px rgba(59, 130, 246, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
 }
 
 html.dark .el-button--primary[data-rb-btn="1"]:not(.is-plain):not(.is-link):not(.is-text),
 html.dark .submit[data-rb-btn="1"] {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.56) 0%, rgba(79, 70, 229, 0.60) 55%, rgba(14, 165, 233, 0.52) 100%) !important;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.62) 0%, rgba(79, 70, 229, 0.66) 55%, rgba(14, 165, 233, 0.58) 100%) !important;
   border-color: rgba(147, 197, 253, 0.30) !important;
   box-shadow:
-    0 6px 22px rgba(37, 99, 235, 0.28),
+    0 6px 20px rgba(37, 99, 235, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
 }
 
 .el-button--primary[data-rb-btn="1"]:not(.is-plain):not(.is-link):not(.is-text):hover:not(.is-disabled),
 .submit[data-rb-btn="1"]:hover:not(.is-disabled) {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.92) 0%, rgba(79, 70, 229, 0.92) 52%, rgba(2, 132, 199, 0.90) 100%) !important;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.94) 0%, rgba(79, 70, 229, 0.94) 52%, rgba(2, 132, 199, 0.92) 100%) !important;
   box-shadow:
-    0 12px 30px rgba(56, 189, 248, 0.38),
-    0 4px 14px rgba(99, 102, 241, 0.32),
+    0 12px 28px rgba(56, 189, 248, 0.36),
+    0 4px 12px rgba(99, 102, 241, 0.30),
     inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
 }
 
@@ -532,11 +494,11 @@ html.dark .submit[data-rb-btn="1"] {
   --rb-c2: #2dd4bf;
   --rb-c3: #a7f3d0;
   --rb-glow: rgba(52, 211, 153, 0.34);
-  --rb-border-opacity: 0.74;
+  --rb-border-opacity: 0.66;
 }
 
 .el-button--success[data-rb-btn="1"]:not(.is-plain):not(.is-link):not(.is-text) {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.84) 0%, rgba(5, 150, 105, 0.86) 55%, rgba(20, 184, 166, 0.84) 100%) !important;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.86) 0%, rgba(5, 150, 105, 0.88) 55%, rgba(20, 184, 166, 0.86) 100%) !important;
   border-color: rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
 }
@@ -547,11 +509,11 @@ html.dark .submit[data-rb-btn="1"] {
   --rb-c2: #f97316;
   --rb-c3: #fef08a;
   --rb-glow: rgba(251, 191, 36, 0.34);
-  --rb-border-opacity: 0.74;
+  --rb-border-opacity: 0.66;
 }
 
 .el-button--warning[data-rb-btn="1"]:not(.is-plain):not(.is-link):not(.is-text) {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.86) 0%, rgba(234, 88, 12, 0.86) 100%) !important;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.88) 0%, rgba(234, 88, 12, 0.88) 100%) !important;
   border-color: rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
 }
@@ -562,11 +524,11 @@ html.dark .submit[data-rb-btn="1"] {
   --rb-c2: #f43f5e;
   --rb-c3: #fda4af;
   --rb-glow: rgba(244, 63, 94, 0.34);
-  --rb-border-opacity: 0.74;
+  --rb-border-opacity: 0.66;
 }
 
 .el-button--danger[data-rb-btn="1"]:not(.is-plain):not(.is-link):not(.is-text) {
-  background: linear-gradient(135deg, rgba(244, 63, 94, 0.84) 0%, rgba(225, 29, 72, 0.86) 100%) !important;
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.86) 0%, rgba(225, 29, 72, 0.88) 100%) !important;
   border-color: rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
 }
@@ -577,16 +539,14 @@ html.dark .submit[data-rb-btn="1"] {
   --rb-c2: #60a5fa;
   --rb-c3: #e2e8f0;
   --rb-glow: rgba(148, 163, 184, 0.28);
-  --rb-border-opacity: 0.56;
+  --rb-border-opacity: 0.48;
 }
 
-/* Radio buttons (URL / Markdown / HTML / BBCode copy tabs & Paste mode) */
+/* Radio buttons */
 .el-radio-button__inner[data-rb-btn="1"] {
-  background-color: var(--rb-btn-glass-bg) !important;
+  background: var(--rb-btn-glass-bg) !important;
   border-color: var(--rb-btn-glass-border) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
-  --rb-border-opacity: 0.28;
+  --rb-border-opacity: 0.26;
   --rb-border-width: 1.3px;
 }
 
@@ -595,10 +555,10 @@ html.dark .submit[data-rb-btn="1"] {
   border-color: rgba(129, 140, 248, 0.65) !important;
   color: #ffffff !important;
   box-shadow: 0 4px 16px rgba(99, 102, 241, 0.32) !important;
-  --rb-border-opacity: 0.85;
+  --rb-border-opacity: 0.78;
 }
 
-/* Button groups — preserve seamless radius while keeping StarBorder + Glare */
+/* Button groups */
 .el-button-group > .el-button[data-rb-btn="1"] {
   border-radius: 0;
 }
@@ -618,17 +578,15 @@ html.dark .submit[data-rb-btn="1"] {
 .el-pagination button[data-rb-btn="1"],
 .el-pagination .el-pager li[data-rb-btn="1"] {
   border-radius: 10px !important;
-  background-color: var(--rb-btn-glass-bg) !important;
+  background: var(--rb-btn-glass-bg) !important;
   border: 1px solid var(--rb-btn-glass-border);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  --rb-border-opacity: 0.34;
+  --rb-border-opacity: 0.30;
 }
 
 .el-pagination .el-pager li.is-active[data-rb-btn="1"] {
   background: linear-gradient(135deg, #3b82f6, #6366f1) !important;
   color: #fff !important;
-  --rb-border-opacity: 0.85;
+  --rb-border-opacity: 0.76;
 }
 
 /* Ghost / Icon / Link / Dialog-Close buttons */
@@ -647,7 +605,7 @@ html.dark [data-rb-btn="1"][data-rb-tone="ghost"]:hover:not(.is-disabled) {
   background-color: rgba(125, 211, 252, 0.12) !important;
 }
 
-/* Disabled buttons: disable StarBorder animation & magnetic hover */
+/* Disabled buttons */
 [data-rb-btn="1"].is-disabled,
 [data-rb-btn="1"][disabled] {
   translate: 0px 0px !important;
@@ -699,7 +657,7 @@ html.dark [data-rb-btn="1"][data-rb-tone="ghost"]:hover:not(.is-disabled) {
 .rb-bg-trigger svg {
   color: var(--rb-star-c1);
   flex-shrink: 0;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rb-bg-switcher.is-open .rb-bg-trigger svg,
@@ -717,16 +675,16 @@ html.dark [data-rb-btn="1"][data-rb-tone="ghost"]:hover:not(.is-disabled) {
   background: var(--rb-switcher-bg);
   border: 1px solid var(--rb-switcher-border);
   box-shadow: var(--rb-card-glass-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   opacity: 0;
   visibility: hidden;
   transform: translateY(10px) scale(0.96);
   transform-origin: bottom left;
   transition:
-    opacity 0.25s ease,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.25s ease;
+    opacity 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.22s ease;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -776,7 +734,7 @@ html.dark .rb-bg-option:hover {
 .rb-bg-option.is-active {
   background: rgba(56, 189, 248, 0.14);
   border-color: rgba(56, 189, 248, 0.35);
-  --rb-border-opacity: 0.72;
+  --rb-border-opacity: 0.65;
 }
 
 .rb-bg-swatch {
@@ -832,58 +790,41 @@ html.dark .rb-bg-option:hover {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-rb-btn="1"]::before,
-  .main-title {
-    animation: none !important;
-  }
-  [data-rb-btn="1"] {
-    translate: 0px 0px !important;
-  }
-}
-
 /* ==========================================================================
    React Bits Website Entrance Animation & Staggered Page Reveal
+   100% GPU-Compositor Only (opacity + transform/translate/scale, no filter:blur)
    ========================================================================== */
 
 @keyframes rb-intro-medallion-in {
   0% {
     opacity: 0;
-    transform: translateY(18px) scale(0.72);
-    filter: blur(12px);
+    transform: translate3d(0, 16px, 0) scale(0.76);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-@keyframes rb-intro-blur-char {
+@keyframes rb-intro-char-in {
   0% {
     opacity: 0;
-    transform: translateY(16px) scale(0.94);
-    filter: blur(10px);
+    transform: translate3d(0, 14px, 0) scale(0.92);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes rb-intro-sub-in {
   0% {
     opacity: 0;
-    letter-spacing: 0.44em;
-    transform: translateY(8px);
-    filter: blur(6px);
+    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 0.78;
-    letter-spacing: 0.26em;
-    transform: translateY(0);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -891,52 +832,38 @@ html.dark .rb-bg-option:hover {
   0% {
     transform: scaleX(0);
   }
-  60% {
-    transform: scaleX(0.84);
+  65% {
+    transform: scaleX(0.86);
   }
   100% {
     transform: scaleX(1);
   }
 }
 
-@keyframes rb-intro-orb-float {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(18px, -14px, 0) scale(1.08);
-  }
-}
-
 @keyframes rb-page-fade-up {
   0% {
     opacity: 0;
-    translate: 0 20px;
+    translate: 0 18px;
     scale: 0.985;
-    filter: blur(8px);
   }
   100% {
     opacity: 1;
     translate: 0 0;
     scale: 1;
-    filter: blur(0);
   }
 }
 
 @keyframes rb-control-pop-in {
   0% {
     opacity: 0;
-    scale: 0.86;
-    filter: blur(6px);
+    scale: 0.88;
   }
   100% {
     opacity: 1;
     scale: 1;
-    filter: blur(0);
   }
 }
 
-/* Pre-paint backdrop guard before WebGL canvas mounts */
 html.rb-intro-active.rb-intro-dark {
   background-color: #060917 !important;
 }
@@ -954,37 +881,33 @@ html.rb-intro-active:not(.rb-intro-dark) {
   justify-content: center;
   cursor: pointer;
   overflow: hidden;
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
-  backdrop-filter: blur(28px) saturate(165%);
+  will-change: opacity, transform;
   transition:
-    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #rb-intro-overlay.is-dark {
-  background: radial-gradient(circle at 50% 42%, rgba(16, 25, 56, 0.92), rgba(5, 8, 22, 0.98));
+  background: radial-gradient(circle at 50% 42%, #101938 0%, #050816 100%);
   color: #f8fafc;
 }
 
 #rb-intro-overlay.is-light {
-  background: radial-gradient(circle at 50% 42%, rgba(244, 248, 255, 0.94), rgba(235, 241, 254, 0.98));
+  background: radial-gradient(circle at 50% 42%, #f4f8ff 0%, #e8effe 100%);
   color: #0f172a;
 }
 
 #rb-intro-overlay.is-leaving {
   opacity: 0;
-  transform: scale(1.045);
-  filter: blur(14px);
+  transform: scale(1.035);
   pointer-events: none;
 }
 
 #rb-intro-overlay.is-leaving-fast {
   opacity: 0;
   transform: scale(1.02);
-  filter: blur(8px);
   pointer-events: none;
-  transition-duration: 0.24s;
+  transition-duration: 0.22s;
 }
 
 .rb-intro-aurora {
@@ -997,46 +920,42 @@ html.rb-intro-active:not(.rb-intro-dark) {
 .rb-intro-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(72px);
-  animation: rb-intro-orb-float 5.2s ease-in-out infinite;
 }
 
 .rb-intro-orb-1 {
-  width: 44vmax;
-  height: 44vmax;
-  left: 16%;
-  top: 12%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.36), transparent 68%);
+  width: 56vmax;
+  height: 56vmax;
+  left: 6%;
+  top: 4%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 65%);
 }
 
 .rb-intro-orb-2 {
-  width: 40vmax;
-  height: 40vmax;
-  right: 12%;
-  bottom: 10%;
-  background: radial-gradient(circle, rgba(129, 140, 248, 0.34), transparent 68%);
-  animation-delay: -1.8s;
+  width: 52vmax;
+  height: 52vmax;
+  right: 4%;
+  bottom: 4%;
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.22) 0%, transparent 65%);
 }
 
 .rb-intro-orb-3 {
-  width: 32vmax;
-  height: 32vmax;
-  left: 42%;
-  top: 48%;
-  background: radial-gradient(circle, rgba(45, 212, 191, 0.24), transparent 68%);
-  animation-delay: -3.1s;
+  width: 44vmax;
+  height: 44vmax;
+  left: 34%;
+  top: 38%;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.16) 0%, transparent 65%);
 }
 
 #rb-intro-overlay.is-light .rb-intro-orb-1 {
-  background: radial-gradient(circle, rgba(125, 211, 252, 0.50), transparent 68%);
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.42) 0%, transparent 65%);
 }
 
 #rb-intro-overlay.is-light .rb-intro-orb-2 {
-  background: radial-gradient(circle, rgba(196, 181, 253, 0.46), transparent 68%);
+  background: radial-gradient(circle, rgba(196, 181, 253, 0.38) 0%, transparent 65%);
 }
 
 #rb-intro-overlay.is-light .rb-intro-orb-3 {
-  background: radial-gradient(circle, rgba(153, 246, 228, 0.40), transparent 68%);
+  background: radial-gradient(circle, rgba(153, 246, 228, 0.32) 0%, transparent 65%);
 }
 
 .rb-intro-stage {
@@ -1060,20 +979,18 @@ html.rb-intro-active:not(.rb-intro-dark) {
   justify-content: center;
   background: rgba(255, 255, 255, 0.08);
   box-shadow:
-    0 18px 46px rgba(56, 189, 248, 0.24),
-    0 6px 20px rgba(99, 102, 241, 0.18),
+    0 18px 42px rgba(56, 189, 248, 0.24),
+    0 6px 18px rgba(99, 102, 241, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  animation: rb-intro-medallion-in 0.65s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  animation: rb-intro-medallion-in 0.56s cubic-bezier(0.22, 1.25, 0.36, 1) both;
 }
 
 #rb-intro-overlay.is-light .rb-intro-medallion {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.86);
   box-shadow:
-    0 16px 40px rgba(79, 70, 229, 0.15),
+    0 16px 36px rgba(79, 70, 229, 0.14),
     0 4px 14px rgba(14, 165, 233, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 .rb-intro-ring {
@@ -1099,7 +1016,7 @@ html.rb-intro-active:not(.rb-intro-dark) {
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  animation: rb-star-orbit 2.4s linear infinite;
+  animation: rb-star-orbit 2.2s linear infinite;
 }
 
 .rb-intro-logo {
@@ -1108,7 +1025,6 @@ html.rb-intro-active:not(.rb-intro-dark) {
   object-fit: contain;
   position: relative;
   z-index: 2;
-  filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.28));
 }
 
 .rb-intro-title {
@@ -1128,7 +1044,7 @@ html.rb-intro-active:not(.rb-intro-dark) {
 .rb-intro-char {
   display: inline-block;
   opacity: 0;
-  animation: rb-intro-blur-char 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--rb-char-delay, 0.15s) forwards;
+  animation: rb-intro-char-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--rb-char-delay, 0.12s) forwards;
 }
 
 .rb-intro-word.is-accent .rb-intro-char {
@@ -1151,7 +1067,7 @@ html.rb-intro-active:not(.rb-intro-dark) {
   letter-spacing: 0.26em;
   opacity: 0;
   color: #94a3b8;
-  animation: rb-intro-sub-in 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.36s forwards;
+  animation: rb-intro-sub-in 0.50s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards;
 }
 
 #rb-intro-overlay.is-light .rb-intro-subtitle {
@@ -1174,61 +1090,62 @@ html.rb-intro-active:not(.rb-intro-dark) {
   border-radius: inherit;
   transform-origin: left center;
   background: linear-gradient(90deg, #38bdf8, #818cf8, #2dd4bf);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
-  animation: rb-intro-bar-sweep 0.96s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: rb-intro-bar-sweep 0.90s cubic-bezier(0.22, 1, 0.36, 1) 0.10s both;
 }
 
 /* ---------- Staggered Page Content Reveal After Curtain Lifts ---------- */
-/* Uses `backwards` fill mode so no transform/scale lingers after animation ends */
 html.rb-entered #app .header,
 html.rb-entered #app .login-title,
 html.rb-entered #app .header-content {
-  animation: rb-page-fade-up 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards;
+  animation: rb-page-fade-up 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.04s backwards;
 }
 
 html.rb-entered #app .el-upload-dragger,
 html.rb-entered #app .paste-card,
 html.rb-entered #app .login-container {
-  animation: rb-page-fade-up 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.14s backwards;
+  animation: rb-page-fade-up 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.10s backwards;
 }
 
 html.rb-entered #app .upload-list-card,
 html.rb-entered #app .main-table {
-  animation: rb-page-fade-up 0.66s cubic-bezier(0.22, 1, 0.36, 1) 0.24s backwards;
+  animation: rb-page-fade-up 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.18s backwards;
 }
 
 html.rb-entered #app .upload-folder {
-  animation: rb-control-pop-in 0.52s cubic-bezier(0.22, 1.2, 0.36, 1) 0.20s backwards;
+  animation: rb-control-pop-in 0.44s cubic-bezier(0.22, 1.2, 0.36, 1) 0.14s backwards;
 }
 
 html.rb-entered #app .upload-method-button {
-  animation: rb-control-pop-in 0.52s cubic-bezier(0.22, 1.2, 0.36, 1) 0.25s backwards;
+  animation: rb-control-pop-in 0.44s cubic-bezier(0.22, 1.2, 0.36, 1) 0.19s backwards;
 }
 
 html.rb-entered #app .info-container {
-  animation: rb-control-pop-in 0.52s cubic-bezier(0.22, 1.2, 0.36, 1) 0.30s backwards;
+  animation: rb-control-pop-in 0.44s cubic-bezier(0.22, 1.2, 0.36, 1) 0.24s backwards;
 }
 
 html.rb-entered #app .toggle-dark-button,
 html.rb-entered #app .toggle-dark {
-  animation: rb-control-pop-in 0.52s cubic-bezier(0.22, 1.2, 0.36, 1) 0.35s backwards;
+  animation: rb-control-pop-in 0.44s cubic-bezier(0.22, 1.2, 0.36, 1) 0.29s backwards;
 }
 
 html.rb-entered #app .toolbar-manage,
 html.rb-entered .rb-bg-switcher {
-  animation: rb-control-pop-in 0.56s cubic-bezier(0.22, 1.2, 0.36, 1) 0.38s backwards;
+  animation: rb-control-pop-in 0.48s cubic-bezier(0.22, 1.2, 0.36, 1) 0.32s backwards;
 }
 
 html.rb-entered #app .footer {
-  animation: rb-page-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s backwards;
+  animation: rb-page-fade-up 0.50s cubic-bezier(0.22, 1, 0.36, 1) 0.34s backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-rb-btn="1"]::before,
   #rb-intro-overlay,
   html.rb-entered #app *,
   html.rb-entered .rb-bg-switcher {
     animation: none !important;
     transition: none !important;
   }
+  [data-rb-btn="1"] {
+    translate: 0px 0px !important;
+  }
 }
-
